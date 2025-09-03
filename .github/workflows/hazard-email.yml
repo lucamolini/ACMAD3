@@ -1,0 +1,41 @@
+name: Send Continental Hazard Outlook
+
+on:
+  schedule:
+    # GitHub usa UTC. Queste due righe coprono sia ora solare (11:00 UTC) sia ora legale (10:00 UTC)
+    - cron: "0 10 * * *"
+    - cron: "0 11 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  send-email:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: pip install requests
+
+      - name: Run sender
+        env:
+          # URL del PDF (puoi cambiarlo qui se mai cambia)
+          PDF_URL: "http://sgbd.acmad.org:8080/thredds/fileServer/FIT/BRIEFING/Continental_Hazard_Outlook.pdf"
+
+          # SMTP (metti tutto in GitHub Secrets!)
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}      # es. 465 per SSL, 587 per STARTTLS
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          FROM_EMAIL: ${{ secrets.FROM_EMAIL }}    # es. allineata a SMTP_USER
+          TO_EMAIL: "luca.molini@cimafoundation.org"
+
+          # opzionali
+          EMAIL_SUBJECT: "Continental Hazard Outlook"
+          EMAIL_BODY: "Briefing giornaliero in allegato."
+        run: python send_briefing.py
